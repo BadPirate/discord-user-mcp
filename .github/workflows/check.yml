@@ -1,0 +1,27 @@
+# Checks a pull request's own head and publishes nothing: no secrets, no
+# registry login, no signing identity. image.yml publishes, from pcp only.
+name: Check
+
+on:
+  pull_request:
+    branches: [pcp]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Lint the workflows
+        run: >
+          docker run --rm --network none -v "$PWD:/repo:ro" -w /repo
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -color
+      - name: Build the image, without pushing it
+        run: docker build --file Containerfile --tag discord-user-mcp:check .
